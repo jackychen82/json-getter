@@ -3,7 +3,7 @@
 jsongetter is a Go package that provides functionality for retrieving nested values from JSON data by specifying a dot-separated path.
 
 ## Features
-- Parse JSON data into a map structure.
+- Parses the JSON data only once per lookup, regardless of path depth.
 - Retrieve nested values in JSON by specifying a path using dot notation (e.g., "parent.child").
 - Supports accessing array elements in JSON by using indices (e.g., "array.[0]").
 
@@ -59,13 +59,6 @@ Retrieves the value at the specified path in the JSON data.
   - path: Dot-separated path to the value.
   - in: JSON data as a []byte.
 - Returns: The value at the specified path, or nil if the path is invalid or the value does not exist.
-
-### jsonToMap(in []byte) (map[string]any, error)
-Converts JSON data into a map for easier path-based access.
-
-- Parameters:
-  - in: JSON data as a []byte.
-  - Returns: A map representing the JSON structure.
 
 ## License
 This project is licensed under the MIT License.

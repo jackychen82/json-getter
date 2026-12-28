@@ -2,58 +2,61 @@ package jsongetter
 
 import (
 	"encoding/json"
-	"fmt"
+	"strconv"
 	"strings"
 )
 
+// GetNodeValue returns the value at the dot-separated path in the JSON data,
+// or nil if the JSON is invalid or the path does not exist. Array elements are
+// addressed as "[index]", e.g. "users.[0].name".
 func GetNodeValue(path string, in []byte) any {
-	if path == "" || len(in) == 0 {
+	// A trailing dot leaves an empty final segment, which never matches.
+	if path == "" || strings.HasSuffix(path, ".") || len(in) == 0 {
 		return nil
 	}
 
-	input, err := jsonToMap(in)
-	if err != nil || input == nil {
+	var node any
+	if err := json.Unmarshal(in, &node); err != nil {
 		return nil
 	}
 
-	paths := strings.Split(path, ".")
-	if len(paths) == 1 {
-		if v, ok := input[paths[0]]; ok {
-			return v
+	for _, key := range strings.Split(path, ".") {
+		var ok bool
+		if node, ok = child(node, key); !ok {
+			return nil
 		}
-		return nil
 	}
-
-	next, ok := input[paths[0]]
-	if !ok {
-		return nil
-	}
-
-	n, err := json.Marshal(next)
-	if err != nil {
-		return nil
-	}
-
-	return GetNodeValue(strings.Join(paths[1:], "."), n)
+	return node
 }
 
-func jsonToMap(in []byte) (map[string]any, error) {
-	var out any
-	if err := json.Unmarshal(in, &out); err != nil {
-		return nil, err
-	}
-
-	switch v := out.(type) {
+// child returns the direct child of node identified by a single path segment.
+func child(node any, key string) (any, bool) {
+	switch v := node.(type) {
 	case map[string]any:
-		return v, nil
+		value, ok := v[key]
+		return value, ok
 	case []any:
-		m := make(map[string]any, len(v))
-		for i, item := range v {
-			m[fmt.Sprintf("[%d]", i)] = item
+		i, ok := parseIndex(key)
+		if !ok || i >= len(v) {
+			return nil, false
 		}
-		return m, nil
+		return v[i], true
 	}
 
 	// null and scalar values have no children.
-	return nil, nil
+	return nil, false
+}
+
+// parseIndex parses an array segment such as "[0]". Only the canonical form is
+// accepted, so "[-1]", "[+1]" and "[01]" are rejected.
+func parseIndex(key string) (int, bool) {
+	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+		return 0, false
+	}
+	digits := key[1 : len(key)-1]
+	i, err := strconv.Atoi(digits)
+	if err != nil || i < 0 || strconv.Itoa(i) != digits {
+		return 0, false
+	}
+	return i, true
 }
