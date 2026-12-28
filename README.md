@@ -21,7 +21,8 @@ package main
 
 import (
     "fmt"
-    "jsongetter"
+
+    jsongetter "github.com/jackychen82/json-getter"
 )
 
 func main() {

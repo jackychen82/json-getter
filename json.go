@@ -3,7 +3,6 @@ package jsongetter
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"strings"
 )
 
@@ -39,26 +38,22 @@ func GetNodeValue(path string, in []byte) any {
 }
 
 func jsonToMap(in []byte) (map[string]any, error) {
-	var m = map[string]any{}
 	var out any
 	if err := json.Unmarshal(in, &out); err != nil {
 		return nil, err
 	}
 
-	kind := reflect.TypeOf(out).Kind()
-
-	switch kind {
-	case reflect.Array, reflect.Slice:
-		outSlice := reflect.ValueOf(out)
-		for i := 0; i < outSlice.Len(); i++ {
-			m[fmt.Sprintf("[%d]", i)] = outSlice.Index(i).Interface()
+	switch v := out.(type) {
+	case map[string]any:
+		return v, nil
+	case []any:
+		m := make(map[string]any, len(v))
+		for i, item := range v {
+			m[fmt.Sprintf("[%d]", i)] = item
 		}
 		return m, nil
-	case reflect.Map:
-		if m, ok := out.(map[string]interface{}); ok {
-			return m, nil
-		}
 	}
 
+	// null and scalar values have no children.
 	return nil, nil
 }

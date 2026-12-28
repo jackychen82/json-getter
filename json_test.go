@@ -58,6 +58,36 @@ func TestGetNodeValue(t *testing.T) {
 			expected:     nil,
 			expectedType: reflect.Invalid,
 		},
+		{
+			name:     "Null Value",
+			path:     "info",
+			input:    []byte(`{"info": null}`),
+			expected: nil,
+		},
+		{
+			name:     "Path Through Null",
+			path:     "info.address",
+			input:    []byte(`{"info": null}`),
+			expected: nil,
+		},
+		{
+			name:     "Null Root",
+			path:     "info",
+			input:    []byte(`null`),
+			expected: nil,
+		},
+		{
+			name:     "Array Index Out Of Range",
+			path:     "users.[5]",
+			input:    []byte(`{"users": ["Alice"]}`),
+			expected: nil,
+		},
+		{
+			name:     "Malformed JSON",
+			path:     "info",
+			input:    []byte(`{"info":`),
+			expected: nil,
+		},
 	}
 
 	for _, tc := range tests {
